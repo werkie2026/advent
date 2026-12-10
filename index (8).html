@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Advent Calendar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--wine:#4a0e1a;--wine2:#2e0710;--cream:#f6e9d0;--gold:#d9aa4f;--gold2:#f3d489;--char:#2b2220;--beige:#d8c3a0;--bur:#7a1c2e}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;color:var(--cream);font:16px/1.5 'DM Sans',system-ui,sans-serif;
+ background:radial-gradient(circle at 20% 0,#6b1426 0,transparent 45%),radial-gradient(circle at 90% 100%,#5a1020 0,transparent 40%),var(--wine2);
+ padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;margin:0}
+.hidden{display:none!important}
+button{font:inherit;cursor:pointer}
+.btn{background:var(--gold);color:#3a0a14;border:0;border-radius:999px;padding:10px 18px;font-weight:700}
+.btn.ghost{background:transparent;color:var(--cream);border:1px solid #d9aa4f88}
+.btn.danger{background:#8c2a2a;color:#fff}
+input,textarea,select{width:100%;font:inherit;color:var(--cream);background:#0003;border:1px solid #d9aa4f66;border-radius:10px;padding:10px}
+label{display:block;margin:14px 0 4px;font-weight:700;color:var(--gold2)}
+/* landing + login */
+.center{min-height:90vh;display:grid;place-content:center;text-align:center;padding:24px;gap:14px}
+.center h1{font-size:2.4rem}.center p{max-width:30ch;margin:0 auto;opacity:.85}
+.tiny{background:none;border:0;color:var(--cream);opacity:.45;font-size:.8rem;text-decoration:underline}
+.card{background:#0004;border:1px solid #d9aa4f55;border-radius:16px;padding:22px;width:min(92vw,360px);margin:auto;text-align:left}
+/* header + creator bar */
+header{text-align:center;padding:22px 16px 8px}
+header h1{font-size:clamp(1.8rem,7vw,2.6rem);color:var(--gold2)}
+header p{margin:4px 0 0;opacity:.8;font-style:italic;font-family:Fraunces,serif}
+.bar{max-width:520px;margin:8px auto;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;background:#0004;border:1px dashed #d9aa4f66;border-radius:14px}
+.bar select{width:auto;padding:7px}.bar .btn{padding:7px 12px;font-size:.85rem}
+.bar .on{outline:2px solid var(--cream)}
+/* bento grid */
+#grid{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:clamp(72px,20vw,108px);grid-auto-flow:dense;gap:8px;max-width:520px;margin:12px auto 40px;padding:0 10px}
+.tile{position:relative;perspective:700px;border-radius:10px}
+.inside{position:absolute;inset:0;border-radius:10px;background:linear-gradient(160deg,#fff4dc,#e9cf9b);color:#4a0e1a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;padding:6px;overflow:hidden;box-shadow:inset 0 0 16px #0004;cursor:pointer}
+.inside b{font:700 .75rem 'DM Sans'}.inside .ic{font-size:1.5rem;letter-spacing:2px}.inside small{opacity:.7}
+.door{position:absolute;inset:0;border-radius:10px;transform-origin:left center;transition:transform .9s cubic-bezier(.4,.1,.2,1);backface-visibility:hidden;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 10px #0006,inset 0 0 0 1px #ffffff14;overflow:hidden}
+.t0 .door{background:linear-gradient(145deg,#3b2f2b,#1f1816)}
+.t1 .door{background:linear-gradient(145deg,#eadbbd,#c9b18a);color:#3a0a14}
+.t2 .door{background:linear-gradient(145deg,#8a2236,#5a1020)}
+.door::before{content:"";position:absolute;top:0;bottom:0;left:calc(50% - 5px);width:10px;background:linear-gradient(90deg,#b98a35,#f3d489,#b98a35);opacity:.9}
+.door::after{content:"";position:absolute;right:7px;top:50%;width:6px;height:14px;margin-top:-7px;border-radius:3px;background:var(--gold2);box-shadow:0 0 4px #0008}
+.num{position:relative;z-index:2;font:700 1.5rem Fraunces,serif;background:var(--wine2);color:var(--gold2);min-width:2.1rem;text-align:center;border-radius:8px;padding:0 8px;border:1px solid var(--gold)}
+.t1 .num{background:#fff3d6;color:#5a1020}
+.sub{position:relative;z-index:2;font-size:.62rem;margin-top:4px;background:#000a;color:var(--cream);padding:1px 6px;border-radius:6px;text-align:center;line-height:1.25}
+.open .door{transform:rotateY(-112deg)}
+.tile.has::marker{content:""}.tile.has .num::after{content:" •";color:var(--gold)}
+.tile.shake{animation:shake .45s}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.star{grid-column:1/-1;grid-row:span 2}
+.star .door{background:radial-gradient(circle at 50% 30%,#fff1b8,#d9aa4f 55%,#9a6d1f);color:#4a0e1a}
+.star .door::before,.star .door::after{display:none}
+.star .num{background:none;border:0;font-size:1.9rem;color:#4a0e1a}
+.star .sub{background:#4a0e1acc;font-size:.7rem}
+.star .big{font-size:2.6rem;line-height:1;position:relative;z-index:2}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,30px);background:var(--cream);color:#4a0e1a;padding:10px 18px;border-radius:999px;opacity:0;transition:.3s;pointer-events:none;z-index:99;font-weight:700;max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+/* modal */
+#modal{position:fixed;inset:0;background:#000b;z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:linear-gradient(180deg,#5a1020,#2e0710);width:min(100%,560px);max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;border:1px solid #d9aa4f66;padding:22px 20px calc(28px + env(safe-area-inset-bottom));position:relative;animation:up .35s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.x{position:absolute;top:10px;right:12px;background:#0004;border:0;color:var(--cream);width:36px;height:36px;border-radius:50%;font-size:1.2rem}
+.sheet h2{color:var(--gold2);font-size:1.7rem;margin-bottom:4px;padding-right:36px}
+.sheet .msg p{margin:.7em 0;font-family:Fraunces,serif;font-size:1.08rem;line-height:1.65}
+.photos{display:grid;gap:10px;margin:14px 0}.photos img{width:100%;border-radius:12px;display:block}
+.sheet iframe{width:100%;border:0;border-radius:12px;margin:12px 0}
+audio{width:100%;margin:10px 0}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.th{position:relative;width:78px;height:78px}.th img{width:100%;height:100%;object-fit:cover;border-radius:8px}
+.th button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;border:0;background:#c33;color:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.note{font-size:.85rem;opacity:.75}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- Boot screen: visible until Firebase has answered; shows errors instead of a blank page -->
+<section id="boot" class="center"><h1>🎄 Loading…</h1><p id="bootmsg" class="note"></p></section>
+<script>
+(function(){
+  var m=function(t){var b=document.getElementById('bootmsg');if(b&&!document.getElementById('boot').classList.contains('hidden'))b.textContent=t;};
+  window.addEventListener('error',function(e){m('Error: '+e.message);});
+  window.addEventListener('unhandledrejection',function(e){m('Error: '+(e.reason&&e.reason.message||e.reason));});
+  setTimeout(function(){m('Still loading. Usually this means the Firebase config values are wrong, or Firebase is blocked. Open the https GitHub Pages address, not the file itself.');},8000);
+})();
+</script>
+
+<!-- Landing: shown when there is no valid invite token or admin session -->
+<section id="landing" class="center hidden">
+  <h1>🎄 A private calendar</h1>
+  <p>This advent calendar is only for the person it was made for. Open the personal link you were sent to see it.</p>
+  <button class="tiny" id="toLogin">Creator login</button>
+</section>
+
+<!-- Creator login -->
+<section id="login" class="center hidden">
+  <div class="card">
+    <h2>Creator login</h2>
+    <label for="em">Email</label><input id="em" type="email" autocomplete="username">
+    <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password">
+    <p id="lerr" class="note" style="color:#ff9b9b"></p>
+    <div class="row"><button class="btn" id="doLogin">Sign in</button><button class="btn ghost" id="loginBack">Back</button></div>
+  </div>
+</section>
+
+<!-- Calendar (partner + creator) -->
+<main id="app" class="hidden">
+  <header><h1>Advent Calendar</h1><p id="sub">24 little surprises, one for each day</p></header>
+  <div id="bar" class="bar hidden">
+    <button class="btn on" id="mEdit">Edit</button>
+    <button class="btn ghost" id="mPrev">Preview</button>
+    <select id="sim" aria-label="Date simulator"></select>
+    <button class="btn" id="copy">Copy partner invite link</button>
+    <button class="btn ghost" id="out">Sign out</button>
+  </div>
+  <div id="grid"></div>
+</main>
+
+<div id="modal" class="hidden"><div class="sheet" id="sheet"></div></div>
+<div id="toast"></div>
+
+<script type="module">
+/* ============================================================
+   1. FIREBASE CONFIG — paste your own values from
+      Firebase console → Project settings → Your apps → Web app
+   ============================================================ */
+const firebaseConfig = {
+  apiKey: "PASTE_API_KEY",
+  authDomain: "PASTE_PROJECT.firebaseapp.com",
+  projectId: "PASTE_PROJECT_ID",
+  storageBucket: "PASTE_PROJECT.firebasestorage.app",
+  messagingSenderId: "PASTE_SENDER_ID",
+  appId: "PASTE_APP_ID"
+};
+const ADMIN_EMAIL = "eklandmichaela24@gmail.com"; // email only; password lives in Firebase
+const YEAR = 2026;                                 // the year doors unlock in (SAST)
+
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,doc,getDoc,setDoc,deleteDoc,collection,getDocs} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app), db = getFirestore(app);
+const $ = id => document.getElementById(id);
+
+/* ============================================================
+   2. STATE + HELPERS
+   ============================================================ */
+let token = null, mode = "none";          // mode: none | partner | creator
+let editMode = true, simNow = null;       // creator-only: edit vs preview, simulated clock
+const cache = {};                         // day number -> data object or false
+const previewOpened = new Set();          // creator preview: opened doors (not persisted)
+const LS_OPENED = "adv_opened", LS_TOKEN = "adv_token";
+const getOpened = () => { try { return new Set(JSON.parse(localStorage.getItem(LS_OPENED) || "[]")); } catch { return new Set(); } };
+
+const el = (t, p = {}, kids = []) => { const e = Object.assign(document.createElement(t), p); [].concat(kids).forEach(k => e.append(k)); return e; };
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("show"), 2600); }
+const show = id => ["boot", "landing", "login", "app"].forEach(s => $(s).classList.toggle("hidden", s !== id));
+
+/* ---- Time-gating: door N opens Dec N, 01:00 SAST (UTC+2) = Dec N-1, 23:00 UTC.
+   Uses absolute UTC timestamps, so the device's time zone cannot affect it. ---- */
+const nowMs = () => simNow ?? Date.now();
+const unlockAt = n => Date.UTC(YEAR, 11, n, -1, 0, 0);
+const isUnlocked = n => nowMs() >= unlockAt(n);
+
+/* ============================================================
+   3. LAYOUT — scrambled bento mosaic [day, colSpan, rowSpan]
+   ============================================================ */
+const LAYOUT = [[7,2,2],[14,1,1],[3,1,1],[19,1,2],[1,1,1],[11,2,1],[22,1,1],[5,1,1],[16,1,2],[9,1,1],[12,1,1],[2,2,1],
+  [20,1,1],[8,1,1],[15,2,2],[4,1,1],[21,2,1],[13,1,1],[10,1,2],[17,1,1],[6,2,1],[18,1,1],[23,1,1],[24,4,2]];
+
+/* ============================================================
+   4. FIRESTORE DATA   cal/{token}/days/{n}   cal/{token}/meta/info
+   The token is part of the path: only people who know it can read.
+   ============================================================ */
+async function getDay(n, force) {
+  if (!force && n in cache) return cache[n];
+  try { const s = await getDoc(doc(db, "cal", token, "days", String(n))); cache[n] = s.exists() ? s.data() : false; }
+  catch (e) { console.error(e); cache[n] = false; }
+  return cache[n];
+}
+async function validateToken(t) {
+  try {
+    const r = await Promise.race([getDoc(doc(db, "cal", t, "meta", "info")),
+      new Promise((_, rej) => setTimeout(() => rej(new Error("timed out")), 8000))]);
+    return r.exists();
+  } catch (e) { console.error("Token check failed:", e); return false; }
+}
+
+/* ============================================================
+   5. RENDER GRID
+   ============================================================ */
+function contentIcons(d) {
+  if (!d) return "🎁";
+  let s = "";
+  if (d.message) s += "💌"; if (d.photos?.length) s += "📷"; if (d.audio) s += "🎙️";
+  if (d.link) s += /youtu|spotify/.test(d.link) ? "🎵" : "🔗";
+  return s || "🎁";
+}
+async function render() {
+  const g = $("grid"); g.textContent = "";
+  const opened = mode === "partner" ? getOpened() : previewOpened;
+  for (const [n, w, h] of LAYOUT) {
+    const unlocked = isUnlocked(n), isOpen = unlocked && opened.has(n) && !(mode === "creator" && editMode);
+    const tile = el("div", { className: `tile t${n % 3} ${n === 24 ? "star" : ""} ${isOpen ? "open" : ""}` });
+    if (n !== 24) tile.style.cssText = `grid-column:span ${w};grid-row:span ${h}`;
+    // live preview behind the hinged door
+    const inside = el("div", { className: "inside" });
+    const door = el("div", { className: "door" });
+    door.append(el("div", { className: "num", textContent: n === 24 ? "24" : n }));
+    if (n === 24) { door.prepend(el("div", { className: "big", textContent: "⭐" })); door.append(el("div", { className: "sub", textContent: "THE STAR" })); }
+    door.append(el("div", { className: "sub", textContent: unlocked ? (mode === "creator" && editMode ? "tap to edit" : "tap to open") : `🔒 Unlocks Dec ${n} at 1:00 AM` }));
+    tile.append(inside, door);
+    if (unlocked || mode === "creator") fillInside(tile, inside, n);
+    const click = () => onTile(n, tile, unlocked);
+    door.onclick = click; inside.onclick = click;
+    g.append(tile);
+  }
+}
+async function fillInside(tile, inside, n) {
+  const d = await getDay(n);
+  if (d) tile.classList.add("has");
+  inside.replaceChildren(el("div", { className: "ic", textContent: contentIcons(d) }), el("b", { textContent: d?.title || `Day ${n}` }));
+}
+
+async function onTile(n, tile, unlocked) {
+  if (mode === "creator" && editMode) return editDay(n);
+  if (!unlocked) { tile.classList.remove("shake"); void tile.offsetWidth; tile.classList.add("shake"); return toast(`Not yet! Door ${n} unlocks Dec ${n} at 1:00 AM (SAST)`); }
+  const opened = mode === "partner" ? getOpened() : previewOpened;
+  if (!opened.has(n)) {
+    opened.add(n);
+    if (mode === "partner") localStorage.setItem(LS_OPENED, JSON.stringify([...opened]));
+    tile.classList.add("open");
+    await getDay(n); setTimeout(() => viewDay(n), 750);   // let the door swing first
+  } else viewDay(n);
+}
+
+/* ============================================================
+   6. MODAL VIEWER (rich full detail)
+   ============================================================ */
+function openModal(nodes) { const s = $("sheet"); s.replaceChildren(el("button", { className: "x", textContent: "✕", onclick: closeModal, ariaLabel: "Close" }), ...nodes); $("modal").classList.remove("hidden"); s.scrollTop = 0; }
+function closeModal() { $("modal").classList.add("hidden"); $("sheet").textContent = ""; }
+$("modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
+
+function embedFor(url) {
+  let m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{11})/);
+  if (m) return el("iframe", { src: `https://www.youtube.com/embed/${m[1]}`, height: 220, allow: "encrypted-media; picture-in-picture; fullscreen", allowFullscreen: true });
+  m = url.match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?(track|album|playlist|episode|show|artist)\/(\w+)/);
+  if (m) return el("iframe", { src: `https://open.spotify.com/embed/${m[1]}/${m[2]}`, height: m[1] === "track" || m[1] === "episode" ? 152 : 352, allow: "encrypted-media" });
+  return null;
+}
+async function viewDay(n) {
+  const d = await getDay(n), k = [];
+  k.push(el("h2", { textContent: d?.title || (n === 24 ? "The Star ⭐" : `Day ${n}`) }));
+  if (!d) k.push(el("p", { textContent: "Something special is coming for this day…" }));
+  else {
+    if (d.message) k.push(el("div", { className: "msg" }, d.message.split(/\n+/).filter(Boolean).map(t => el("p", { textContent: t }))));
+    if (d.photos?.length) k.push(el("div", { className: "photos" }, d.photos.map(p => withSrc(el("img", { loading: "lazy", alt: "" }), p))));
+    if (d.audio) k.push(el("p", { className: "note", textContent: "🎙️ A voice note for you" }), withSrc(el("audio", { controls: true }), d.audio));
+    if (d.link) {
+      const e = embedFor(d.link);
+      k.push(e || el("a", { href: d.link, target: "_blank", rel: "noopener", className: "btn", style: "display:inline-block;text-decoration:none;margin-top:12px", textContent: "Open link" }));
+    }
+  }
+  openModal(k);
+}
+
+/* ============================================================
+   7. CREATOR EDITOR
+   ============================================================ */
+/* ---- FREE media storage: photos/voice notes are kept in Firestore as base64 chunks
+   (cal/{token}/media/{id}_{i}), so Firebase Storage (paid plan) is not needed. ---- */
+const CH = 700000, urlCache = {};   // chars per chunk, safely under Firestore's 1 MiB document limit
+async function shrink(file) {       // photos are resized to max 1280px JPEG before saving
+  try {
+    const bmp = await createImageBitmap(file), sc = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas"); c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    return await new Promise(r => c.toBlob(r, "image/jpeg", 0.75));
+  } catch { return file; }
+}
+async function saveMedia(blob, n) {
+  const id = `d${n}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result.split(",")[1]); r.onerror = rej; r.readAsDataURL(blob); });
+  const chunks = Math.ceil(b64.length / CH);
+  await Promise.all(Array.from({ length: chunks }, (_, i) => setDoc(doc(db, "cal", token, "media", `${id}_${i}`), { d: b64.slice(i * CH, (i + 1) * CH) })));
+  urlCache[id] = URL.createObjectURL(blob);
+  return { id, chunks, type: blob.type || "application/octet-stream" };
+}
+async function mediaUrl(m) {
+  if (m.url) return m.url;
+  if (urlCache[m.id]) return urlCache[m.id];
+  const parts = await Promise.all(Array.from({ length: m.chunks }, (_, i) => getDoc(doc(db, "cal", token, "media", `${m.id}_${i}`)).then(x => x.data().d)));
+  const bin = atob(parts.join("")), u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return (urlCache[m.id] = URL.createObjectURL(new Blob([u8], { type: m.type })));
+}
+const withSrc = (node, m) => { mediaUrl(m).then(u => node.src = u).catch(console.error); return node; };
+const rmMedia = m => { if (m && m.id) for (let i = 0; i < m.chunks; i++) deleteDoc(doc(db, "cal", token, "media", `${m.id}_${i}`)).catch(() => {}); };
+
+async function editDay(n) {
+  const d = (await getDay(n, true)) || {};
+  const st = { photos: [...(d.photos || [])], audio: d.audio || null };
+  const f = (tag, id, props) => el(tag, Object.assign({ id }, props));
+  const title = f("input", "eTitle", { value: d.title || "", placeholder: "Optional headline" });
+  const msg = f("textarea", "eMsg", { rows: 6, value: d.message || "", placeholder: "Write your message. Blank lines make new paragraphs." });
+  const link = f("input", "eLink", { type: "url", value: d.link || "", placeholder: "YouTube, Spotify or any URL" });
+  const status = el("p", { className: "note" });
+  const thumbs = el("div", { className: "thumbs" }), audWrap = el("div");
+  const photoIn = f("input", "ePh", { type: "file", accept: "image/*", multiple: true });
+  const audIn = f("input", "eAu", { type: "file", accept: "audio/*,.mp3,.m4a,.wav" });
+
+  const drawThumbs = () => thumbs.replaceChildren(...st.photos.map((p, i) => el("div", { className: "th" }, [
+    withSrc(el("img", { alt: "" }), p),
+    el("button", { textContent: "✕", ariaLabel: "Remove photo", onclick: async () => { st.photos.splice(i, 1); rmMedia(p); drawThumbs(); } })])));
+  const drawAudio = () => audWrap.replaceChildren(...(st.audio ? [withSrc(el("audio", { controls: true }), st.audio),
+    el("button", { className: "btn danger", textContent: "Remove voice note", onclick: () => { rmMedia(st.audio); st.audio = null; drawAudio(); } })] : []));
+  drawThumbs(); drawAudio();
+
+  photoIn.onchange = async () => {
+    for (const file of photoIn.files) { status.textContent = `Uploading ${file.name}…`; try { st.photos.push(await saveMedia(await shrink(file), n)); drawThumbs(); } catch (e) { status.textContent = "Upload failed: " + e.message; return; } }
+    status.textContent = "Photos uploaded."; photoIn.value = "";
+  };
+  const setAudio = async file => { status.textContent = "Uploading voice note…"; try { if (file.size > 6e6) throw new Error("File too big (max about 6 MB). Use a shorter or smaller file."); if (st.audio) rmMedia(st.audio); st.audio = await saveMedia(file, n); drawAudio(); status.textContent = "Voice note uploaded."; } catch (e) { status.textContent = "Upload failed: " + e.message; } };
+  audIn.onchange = () => audIn.files[0] && setAudio(audIn.files[0]);
+
+  // In-browser voice recorder (MediaRecorder)
+  let rec = null, chunks = [];
+  const recBtn = el("button", { className: "btn ghost", textContent: "🎙️ Record voice note" });
+  recBtn.onclick = async () => {
+    if (rec) { rec.stop(); return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      rec = new MediaRecorder(stream); chunks = [];
+      rec.ondataavailable = e => chunks.push(e.data);
+      rec.onstop = () => { stream.getTracks().forEach(t => t.stop()); const type = rec.mimeType || "audio/webm"; rec = null; recBtn.textContent = "🎙️ Record voice note";
+        setAudio(new File(chunks, `voice.${type.includes("mp4") ? "m4a" : "webm"}`, { type })); };
+      rec.start(); recBtn.textContent = "⏹ Stop recording";
+    } catch (e) { status.textContent = "Microphone unavailable: " + e.message; }
+  };
+
+  const save = el("button", { className: "btn", textContent: "Save day", onclick: async () => {
+    try {
+      const data = { title: title.value.trim(), message: msg.value.trim(), photos: st.photos, audio: st.audio, link: link.value.trim(), updated: Date.now() };
+      await setDoc(doc(db, "cal", token, "days", String(n)), data);
+      cache[n] = data; closeModal(); render(); toast(`Day ${n} saved`);
+    } catch (e) { status.textContent = "Save failed: " + e.message; }
+  } });
+  const del = el("button", { className: "btn danger", textContent: "Delete day", onclick: async () => {
+    if (!confirm(`Delete everything for day ${n}?`)) return;
+    st.photos.forEach(p => rmMedia(p)); if (st.audio) rmMedia(st.audio);
+    await deleteDoc(doc(db, "cal", token, "days", String(n))); cache[n] = false; closeModal(); render(); toast(`Day ${n} cleared`);
+  } });
+
+  openModal([el("h2", { textContent: `Edit day ${n}` }),
+    el("label", { textContent: "Title", htmlFor: "eTitle" }), title,
+    el("label", { textContent: "Message", htmlFor: "eMsg" }), msg,
+    el("label", { textContent: "Photos" }), photoIn, thumbs,
+    el("label", { textContent: "Voice note" }), el("div", { className: "row" }, [recBtn]), el("p", { className: "note", textContent: "…or upload mp3, m4a or wav:" }), audIn, audWrap,
+    el("label", { textContent: "Song or video link", htmlFor: "eLink" }), link, status,
+    el("div", { className: "row", style: "margin-top:18px" }, [save, del])]);
+}
+
+/* ============================================================
+   8. ACCESS FLOW
+   ============================================================ */
+function enterPartner(t) { token = t; mode = "partner"; $("bar").classList.add("hidden"); show("app"); render(); }
+
+async function enterCreator() {
+  // The secret token lives in admin/config (admin-only). Created once on first login.
+  const cref = doc(db, "admin", "config");
+  let s = await getDoc(cref);
+  if (!s.exists()) {
+    const a = crypto.getRandomValues(new Uint8Array(18));
+    const t = [...a].map(b => b.toString(16).padStart(2, "0")).join("");
+    await setDoc(cref, { token: t }); await setDoc(doc(db, "cal", t, "meta", "info"), { created: Date.now() });
+    s = await getDoc(cref);
+  }
+  token = s.data().token; mode = "creator"; editMode = true; simNow = null;
+  // One request for all days instead of 24 separate ones (creator may list; partner may not)
+  try { const all = await getDocs(collection(db, "cal", token, "days")); for (let i = 1; i <= 24; i++) cache[i] = false; all.forEach(x => cache[+x.id] = x.data()); } catch (e) { console.warn(e); }
+  $("bar").classList.remove("hidden"); show("app"); setMode(true);
+}
+function setMode(edit) {
+  editMode = edit; $("mEdit").classList.toggle("on", edit); $("mPrev").classList.toggle("on", !edit);
+  $("sub").textContent = edit ? "Creator mode: tap a door to edit its content" : "Preview mode: how your partner will see it";
+  render();
+}
+
+// Simulator choices: [label, day, hour, minute] in SAST
+const SIMS = [["Real time"], ["Dec 1, 12:30 AM (all locked)", 1, 0, 30], ["Dec 1, 1:00 AM", 1, 1, 0], ["Dec 10, 4:00 PM", 10, 16, 0], ["Dec 18, 9:00 AM", 18, 9, 0], ["Dec 23, 11:00 PM", 23, 23, 0], ["Dec 24, 1:00 AM", 24, 1, 0]];
+SIMS.forEach(([l], i) => $("sim").append(el("option", { value: i, textContent: "🕒 " + l })));
+$("sim").onchange = e => { const s = SIMS[e.target.value]; simNow = s[1] ? Date.UTC(YEAR, 11, s[1], s[2] - 2, s[3]) : null; previewOpened.clear(); render(); };
+$("mEdit").onclick = () => setMode(true); $("mPrev").onclick = () => setMode(false);
+$("copy").onclick = async () => {
+  const link = `${location.origin}${location.pathname}?invite=${token}`;
+  try { await navigator.clipboard.writeText(link); toast("Invite link copied"); } catch { prompt("Copy this link:", link); }
+};
+$("out").onclick = () => signOut(auth);
+$("toLogin").onclick = () => { $("em").value = ADMIN_EMAIL; show("login"); };
+$("loginBack").onclick = () => { history.replaceState(null, "", location.pathname); show("landing"); };
+$("doLogin").onclick = async () => {
+  $("lerr").textContent = "";
+  try { await signInWithEmailAndPassword(auth, $("em").value.trim(), $("pw").value); }
+  catch { $("lerr").textContent = "Couldn't sign in. Check your email and password."; }
+};
+$("pw").addEventListener("keydown", e => e.key === "Enter" && $("doLogin").click());
+
+/* Boot: 1) admin session  2) ?invite= token  3) stored token  4) landing / #admin login */
+let booted = false;
+onAuthStateChanged(auth, user => boot(user).catch(e => { console.error(e); show("landing"); toast("Error: " + e.message); }));
+async function boot(user) {
+  if (user && user.email === ADMIN_EMAIL) {
+    booted = true; show("login"); $("lerr").style.color = "#f3d489"; $("lerr").textContent = "Signed in. Loading your calendar…";
+    try {
+      await Promise.race([enterCreator(), new Promise((_, r) => setTimeout(() => r(new Error("took too long. Is Firestore created, with the rules published?")), 12000))]);
+    } catch (e) { show("login"); $("lerr").style.color = "#ff9b9b"; $("lerr").textContent = "Signed in, but the database failed: " + (e.code || "") + " " + e.message; }
+    return;
+  }
+  if (user) { show("login"); $("lerr").style.color = "#ff9b9b"; $("lerr").textContent = "That account isn't the creator email."; return; }
+  if (booted && mode === "creator") { mode = "none"; token = null; Object.keys(cache).forEach(k => delete cache[k]); }
+  booted = true;
+  const url = new URL(location.href), inv = url.searchParams.get("invite");
+  const t = inv || localStorage.getItem(LS_TOKEN);
+  if (t && await validateToken(t)) {
+    localStorage.setItem(LS_TOKEN, t);
+    if (inv) history.replaceState(null, "", location.pathname);   // hide the token from the address bar
+    return enterPartner(t);
+  }
+  if (t) localStorage.removeItem(LS_TOKEN);
+  if (location.hash === "#admin") { $("em").value = ADMIN_EMAIL; show("login"); } else show("landing");
+}
+</script>
+</body>
+</html>
